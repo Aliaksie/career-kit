@@ -18,7 +18,8 @@ jobs:
         with:
           args: -color
   compiler:
-    runs-on: ubuntu-latest
+    # Playwright 1.60.0 cannot install Chromium on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

@@ -16,6 +16,10 @@ function contactLabel(type: string, value: string): string {
 function htmlText(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+function formatMonth(value: string, format: string): string {
+  const [year, month] = value.split('-');
+  return format.replace('YYYY', year).replace('MM', month);
+}
 // Templates arrange opaque tokens. Only tokens present in the final output become claims.
 export function compose(p: Profile, github = false, orders: ReadonlyMap<string, AchievementOrder> = new Map(), templates: Templates = loadTemplates()): Document {
   const entries: { claim: Claim; html: string; markdown: string }[] = [];
@@ -26,6 +30,7 @@ export function compose(p: Profile, github = false, orders: ReadonlyMap<string, 
       markdown: href ? `[${markdownText(text)}](<${destination}>)` : markdownText(text) }) - 1;
     return `CAREER_TOKEN_${index}_END`;
   };
+  const { locale } = templates;
   const options = { maxSkills: github ? 12 : 24, maxProjects: github ? 3 : 4, maxBulletsPerProject: github ? 2 : 3, maxCertifications: github ? 0 : 6, ...p.presentation?.[github ? 'github' : 'cv'] };
   const personSource = [`person:${p.person.id}`];
   const person = { name: token(p.person.name, personSource), headline: token(p.person.headline, personSource), summary: p.person.summary ? token(p.person.summary, personSource) : undefined,
@@ -34,14 +39,14 @@ export function compose(p: Profile, github = false, orders: ReadonlyMap<string, 
   const rankedSkills = [...p.skills].sort((a, b) => Number(usedSkills.has(b.id)) - Number(usedSkills.has(a.id)));
   const skills: { label: string; items: string[] }[] = [];
   for (const skill of rankedSkills.slice(0, options.maxSkills)) {
-    const label = skill.group ?? 'Technical skills';
+    const label = skill.group ?? locale.technicalSkills;
     let group = skills.find(g => g.label === label);
     if (!group) { group = { label, items: [] }; skills.push(group); }
     group.items.push(token(skill.name, [`skill:${skill.id}`]));
   }
   // Labels are supplied facts too; omitted groups must not leave provenance behind.
   for (const group of skills) {
-    const ids = rankedSkills.slice(0, options.maxSkills).filter(s => (s.group ?? 'Technical skills') === group.label).map(s => `skill:${s.id}`);
+    const ids = rankedSkills.slice(0, options.maxSkills).filter(s => (s.group ?? locale.technicalSkills) === group.label).map(s => `skill:${s.id}`);
     group.label = token(group.label, ids);
   }
   const achievementProjects = new Set(p.achievements.map(a => a.project));
@@ -58,7 +63,7 @@ export function compose(p: Profile, github = false, orders: ReadonlyMap<string, 
   const experiences = github ? [] : p.experiences.map(role => {
     const sources = [`experience:${role.id}`];
     const projects = p.projects.filter(project => project.experience === role.id);
-    return { organization: token(role.organization, sources), title: token(role.title, sources), dates: token(`${role.start} – ${role.end ?? 'present'}`, sources),
+    return { organization: token(role.organization, sources), title: token(role.title, sources), dates: token(`${formatMonth(role.start, locale.dateFormat)} – ${role.end ? formatMonth(role.end, locale.dateFormat) : locale.present}`, sources),
       projects: projects.filter(project => featuredIds.has(project.id)).map(project => projectView(project, true)),
       earlier: projects.filter(project => !featuredIds.has(project.id)).map(project => projectView(project, false)) };
   });
@@ -69,16 +74,23 @@ export function compose(p: Profile, github = false, orders: ReadonlyMap<string, 
     const contributions = p.openSourceContributions.filter(c => c.openSourceProject === project.id && (c.status === 'merged' || c.status === 'completed' || c.status === 'active' || c.status === 'former'));
     openSource.push({ name: token(project.name, [source], project.repository),
       description: project.description ? token(project.description, [source]) : undefined,
-      summary: project.relationship !== 'own' && contributions.length ? token(contributions.map(c => c.status === 'former' ? `Former maintainer: ${c.description}` : c.description).join(' '), [...contributions.map(c => `contribution:${c.id}`), source]) : undefined });
+      summary: project.relationship !== 'own' && contributions.length ? token(contributions.map(c => c.status === 'former' ? `${locale.formerMaintainer}: ${c.description}` : c.description).join(' '), [...contributions.map(c => `contribution:${c.id}`), source]) : undefined });
   }
   if (p.version === 1) for (const c of p.openSourceContributions) openSource.push({ name: token(c.description, [`contribution:${c.id}`, `project:${c.project}`]) });
-  const view = { version: 1, person, skills, experiences, projects: independent, openSource,
+  // Labels are placeholders too, so each format applies its own escaping. They are not claims.
+  const text: Record<string, string> = { ...locale.headings, otherAssignments: locale.otherAssignments };
+  const labels = Object.fromEntries(Object.keys(text).map(key => [key, `CAREER_LABEL_${key}_END`]));
+  const view = { version: 1, language: locale.language, labels, person, skills, experiences, projects: independent, openSource,
     education: github ? [] : p.education.map(e => token(`${e.qualification} — ${e.institution}`, [`education:${e.id}`])),
     certifications: (options.certificationIds ? options.certificationIds.flatMap(id => p.certifications.filter(c => c.id === id)) : p.certifications).slice(0, options.maxCertifications).map(c => token(`${c.name} — ${c.issuer}`, [`certification:${c.id}`])) };
   const env = new nunjucks.Environment([], { autoescape: true, throwOnUndefined: true });
   const render = (template: string, format: 'html' | 'markdown') => {
     const emitted = new Map<number, Claim>();
-    const output = env.renderString(template, { view }).replace(/CAREER_TOKEN_(\d+)_END/g, (_, id: string) => {
+    const output = env.renderString(template, { view }).replace(/CAREER_(?:TOKEN_(\d+)|LABEL_([A-Za-z]+))_END/g, (_, id: string | undefined, label: string | undefined) => {
+      if (label !== undefined) {
+        if (!Object.hasOwn(text, label)) throw new Error('Template emitted an unknown label');
+        return format === 'html' ? htmlText(text[label]) : markdownText(text[label]);
+      }
       const entry = entries[Number(id)];
       if (!entry) throw new Error('Template emitted an unknown content token');
       emitted.set(Number(id), entry.claim);

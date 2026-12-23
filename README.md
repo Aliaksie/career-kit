@@ -1,6 +1,6 @@
 # Career Kit
 
-An evidence-grounded career profile compiler. Maintain facts in YAML and generate a CV and GitHub README from the same source. Validation, compilation and job tailoring run offline after installation. Optional AI polishes CV achievement wording for general use or a specific job. Rewrites pass conservative validation and require review against the source.
+An evidence-grounded career profile compiler. Maintain facts in YAML and generate a CV and GitHub README from the same source. Validation, compilation and job tailoring run offline after installation. Optional AI polishes CV achievement wording for general use or a specific job. Rewrites pass conservative validation and require review against the source. Output is English by default, and [any language](#languages) can be added with a template pack, without changing the engine.
 
 Requires Node.js 24+. Source development uses pnpm 10.34.5. PDF requires Chromium matching the installed Playwright version.
 
@@ -22,6 +22,18 @@ node dist/src/cli/index.js explain generated/cv.md
 For PDF, run `pnpm exec playwright install chromium` and omit `--no-pdf`. To test a distributable locally, run `npm pack` after building and install the resulting tarball in a separate consumer with `npm install --save-exact /absolute/path/to/career-kit-0.2.0.tgz`; use `npx career` there. Version metadata alone is not evidence of a published release. Source development can use `pnpm career`.
 
 The [v1 starter](examples/software-engineer/profile.yaml) and [v2 example](examples/software-engineer/profile-v2.yaml) are fictional. Store personal profiles in a private consumer repository, outside the compiler checkout. Generated files and root `profile.yaml` are ignored.
+
+## Languages
+
+Career Kit supports i18n through template packs. English is the default and needs no setup. For another language, write your profile in that language and pass a pack:
+
+```sh
+career build --profile profile.yaml --templates my-language-pack
+```
+
+A pack is a folder you own, and a new language needs just one file in it: `locale.yaml`. It holds every heading and fixed label, the date format, and the words that `--polish` and job matching need in that language. Add your own templates only if you want a different layout.
+
+[German](examples/templates-de/locale.yaml) and [Polish](examples/templates-pl/locale.yaml) packs are included as starting points, not as a fixed list. See [languages](docs/templates.md#languages) to create your own.
 
 ## Commands and output
 

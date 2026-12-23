@@ -18,7 +18,7 @@ export async function build(p: Profile, targetName: string, output: string, pdf 
   const cvProfile = select(disclose(p, 'cv'), target);
   const githubProfile = select(disclose(p, 'github'), target, undefined, 'github');
   const templates = loadTemplates(templateDirectory);
-  const edited = await optionalEditCV(cvProfile, model);
+  const edited = await optionalEditCV(cvProfile, model, undefined, templates.locale.protectedWords);
   const cv = compose(edited.profile, false, edited.orders, templates);
   const github = compose(githubProfile, true, undefined, templates);
   await writeArtifacts(p, cv, output, targetName, pdf, github, undefined, edited.metadata);

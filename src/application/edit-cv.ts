@@ -15,23 +15,23 @@ const keys = ['problem', 'action', 'outcome'] as const;
 // Conservative tripwires, not a semantic proof. Keep limitations and attribution verbatim.
 const protectedPattern = /\b(?:no|not|never|without|only|approximately|about|up to|at least|at most|estimated|potential|pilot|prototype|experimental|unmeasured|unverified|proposed|planned|contributed|co-designed|co-led|assisted|helped|supported|collaborated|team|jointly)\b/gi;
 const quantities = (s: string) => [...s.matchAll(/(?:[$€£]\s*)?\d+(?:[.,]\d+)*(?:\s*(?:%|ms\b|seconds?\b|minutes?\b|hours?\b|days?\b|weeks?\b|months?\b|years?\b|users?\b|requests?\b|million\b|billion\b|[kKmMbB]\b))?/g)].map(m => m[0]);
-const words = (s: string) => (s.match(/[\p{L}\p{N}+#.%-]+/gu) ?? []).map(w => w.replace(/\.+$/, '')).filter(Boolean);
+const words = (s: string) => (s.normalize('NFC').match(/[\p{L}\p{N}+#.%-]+/gu) ?? []).map(w => w.replace(/\.+$/, '')).filter(Boolean);
 function containsPhrase(text: string, phrase: string): boolean {
   const haystack = words(text.toLowerCase());
   const needle = words(phrase.toLowerCase());
   return haystack.some((_, i) => needle.every((w, j) => haystack[i + j] === w));
 }
-function protectedPhrases(text: string, skills: string[]): string[] {
+function protectedPhrases(text: string, skills: string[], protectedWords: readonly string[]): string[] {
   return [...new Set([
     ...quantities(text), ...[...text.matchAll(protectedPattern)].map(m => m[0]),
     // Preserve complete sentences containing limitations or attribution conservatively.
-    ...text.split(/(?<=[.!?])\s+/).filter(sentence => new RegExp(protectedPattern.source, 'i').test(sentence)),
+    ...text.split(/(?<=[.!?])\s+/).filter(sentence => new RegExp(protectedPattern.source, 'i').test(sentence) || protectedWords.some(word => containsPhrase(sentence, word))),
     ...skills.filter(s => containsPhrase(text, s)),
     ...words(text).filter(w => /[A-Z].*[A-Z]|[a-z][A-Z]|[+#]/.test(w)),
   ])];
 }
 export type EditingMetadata = { provider: string; model: string; promptVersion: string; reviewRequired: true };
-export async function editCV(profile: Profile, model: LanguageModel, requirements?: Requirement[]): Promise<{
+export async function editCV(profile: Profile, model: LanguageModel, requirements?: Requirement[], protectedWords: readonly string[] = []): Promise<{
   profile: Profile; orders: ReadonlyMap<string, AchievementOrder>; metadata?: EditingMetadata;
 }> {
   const p = disclose(profile, 'cv');
@@ -41,7 +41,7 @@ export async function editCV(profile: Profile, model: LanguageModel, requirement
   const skills = p.skills.map(s => s.name);
   const achievements = p.achievements.map(a => ({
     id: a.id, statement: statement.parse(a.statement),
-    protected: Object.fromEntries(keys.map(k => [k, protectedPhrases(a.statement[k], skills)])),
+    protected: Object.fromEntries(keys.map(k => [k, protectedPhrases(a.statement[k], skills, protectedWords)])),
   }));
   // The explicit allowlist excludes person, contacts, employers and private sidecars.
   const input = { achievements, ...(requirements === undefined ? {} : { requirements }) };
@@ -76,9 +76,9 @@ export async function editCV(profile: Profile, model: LanguageModel, requirement
   };
 }
 
-export async function optionalEditCV(profile: Profile, model?: LanguageModel, requirements?: Requirement[]) {
+export async function optionalEditCV(profile: Profile, model?: LanguageModel, requirements?: Requirement[], protectedWords?: readonly string[]) {
   if (!model) return { profile, orders: undefined, metadata: undefined };
-  try { return await editCV(profile, model, requirements); }
+  try { return await editCV(profile, model, requirements, protectedWords); }
   catch {
     console.warn('AI polishing failed; using the deterministic CV.');
     return { profile, orders: undefined, metadata: undefined };
