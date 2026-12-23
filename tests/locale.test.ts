@@ -63,7 +63,7 @@ it('fills omitted keys with defaults and escapes labels', async () => {
   });
 });
 
-it.each(['{', '[]', '{"presnt":"heute"}', '{"present":" "}', '{"present":"a\\nb"}', '{"dateFormat":"YYYY"}', '{"dateFormat":"MM/YY"}', '{"dateFormat":"MMM YYYY"}'])('rejects invalid locale %s before writing output', async locale => {
+it.each(['{', '[]', '{"presnt":"heute"}', '{"present":" "}', '{"present":"a\\nb"}', '{"dateFormat":"YYYY"}', '{"dateFormat":"MM/YY"}', '{"dateFormat":"MMM YYYY"}', '{"protectedWords":["..."]}', '{"job":{"optional":[]}}'])('rejects invalid locale %s before writing output', async locale => {
   await withPack(locale, async directory => {
     const output = join(directory, 'output');
     await expect(build(await example(), 'generic', output, false, directory)).rejects.toThrow('Invalid locale.json');

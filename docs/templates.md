@@ -26,6 +26,14 @@ Static headings and `<html lang>` belong to the templates. The engine itself wri
 | `technicalSkills` | `Technical skills` | Label for skills without a `group` |
 | `formerMaintainer` | `Former maintainer` | Prefix for former maintainer work; the engine adds the colon |
 
+It can also extend the English word lists used by `--polish` and keyword job extraction. Each list is empty by default and holds up to 200 words or phrases. Lists only add to the built-in English rules; they cannot disable them.
+
+| Key | Use |
+| --- | --- |
+| `protectedWords` | Qualifiers and attribution. `--polish` must keep any sentence containing one verbatim |
+| `job.required`, `job.preferred` | Section headings, and words marking importance within a line |
+| `job.negation` | Phrases marking a term as not required. They apply up to two words before a term; phrases of two or more words also apply after it |
+
 Omitted keys, or no file at all, keep the defaults. Unknown keys and invalid values fail before output publication. Profile dates remain `YYYY-MM`; provenance claims contain the text as rendered. Month names are not supported.
 
 The package ships a German pack in [examples/templates-de](../examples/templates-de/locale.json). Copy it into your repository, or use it directly:
@@ -34,10 +42,24 @@ The package ships a German pack in [examples/templates-de](../examples/templates
 career build --profile profile/profile.yaml --templates node_modules/career-kit/examples/templates-de --output generated/de
 ```
 
-The engine does not translate profile content; write the profile in the language of the pack. Two features still assume English:
+To add a language, copy a pack, translate its headings and write a `locale.json`; no engine change is needed. For example, for Russian:
 
-- `--polish` guardrails recognize only English qualifiers and attribution. Words such as `nicht` or `ca.` are not protected, so review rewrites of other languages with particular care or omit `--polish`.
-- Keyword job extraction reads only English cues. For example, `nicht erforderlich` can be treated as required. Use a structured JSON job instead.
+```json
+{
+  "dateFormat": "MM.YYYY",
+  "present": "настоящее время",
+  "technicalSkills": "Технические навыки",
+  "formerMaintainer": "Бывший мейнтейнер",
+  "protectedWords": ["не", "без", "около", "примерно", "команда", "командой"],
+  "job": {
+    "required": ["требования", "обязательно"],
+    "preferred": ["желательно", "будет плюсом"],
+    "negation": ["без", "не требуется", "не требуются"]
+  }
+}
+```
+
+Matching ignores case but not word forms, so list each inflected form. Protected words need a language that separates words with spaces. Review rewrites and `matching.json` in every language; a structured JSON job avoids keyword extraction. The engine does not translate profile content; write the profile in the language of the pack.
 
 ## View contract, version 1
 

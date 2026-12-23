@@ -10,9 +10,10 @@ export async function tailor(profile: Profile, job: string, output: string, opti
   target?: string; structured?: boolean; pdf?: boolean; model?: LanguageModel; templateDirectory?: string;
 } = {}): Promise<void> {
   const target = options.target ?? 'generic';
-  const result = matchJob(profile, job, target, options.structured);
-  const edited = await optionalEditCV(result.profile, options.model, result.report.coverage.map(c => c.requirement));
+  const templates = loadTemplates(options.templateDirectory);
+  const result = matchJob(profile, job, target, options.structured, templates.locale.job);
+  const edited = await optionalEditCV(result.profile, options.model, result.report.coverage.map(c => c.requirement), templates.locale.protectedWords);
   if (edited.metadata) result.report.polishing = { ...edited.metadata, promptVersion: 'tailor-cv-v1' };
-  const document = compose(edited.profile, false, edited.orders, loadTemplates(options.templateDirectory));
+  const document = compose(edited.profile, false, edited.orders, templates);
   await writeArtifacts(profile, document, output, `job:${target}`, options.pdf ?? true, undefined, result.report);
 }
