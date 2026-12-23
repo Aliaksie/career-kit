@@ -12,6 +12,7 @@ import { loadTemplates } from '../src/renderers/templates.js';
 import type { Profile } from '../src/schema/profile.js';
 
 const german = loadTemplates('examples/templates-de').locale;
+const polish = loadTemplates('examples/templates-pl').locale;
 const russian = {
   dateFormat: 'MM.YYYY', present: 'настоящее время', technicalSkills: 'Технические навыки',
   protectedWords: ['не', 'около'],
@@ -30,6 +31,8 @@ const importance = (job: string, p: Profile, cues = german.job) =>
 it.each([
   ['Die Laufzeit wurde nicht gemessen.', 'Die Laufzeit wurde gemessen.', german.protectedWords],
   ['Laufzeit um ca. 40 Prozent reduziert.', 'Laufzeit um 40 Prozent reduziert.', german.protectedWords],
+  ['Czas nie był mierzony.', 'Czas był mierzony.', polish.protectedWords],
+  ['Skrócono czas o około 40 procent.', 'Skrócono czas o 40 procent.', polish.protectedWords],
   ['Время обработки не измерялось.', 'Время обработки измерялось.', russian.protectedWords],
   ['Сократили время на около 40 процентов.', 'Сократили время на 40 процентов.', russian.protectedWords],
 ])('rejects a rewrite that drops a qualifier: %s', async (source, rewrite, words) => {
@@ -55,6 +58,12 @@ it('reads German importance and negation cues', async () => {
   expect(importance('TypeScript ohne Java', p)).toEqual({ typescript: 'required' });
   expect(importance('Rust is not required, TypeScript required, Java preferred', p)).toEqual({ typescript: 'preferred', java: 'preferred' });
   expect(extractJob('TypeScript\nFließendes Deutsch vorausgesetzt', p, false, german.job).unparsed).toEqual(['Fließendes Deutsch vorausgesetzt']);
+});
+
+it('reads Polish importance and negation cues', async () => {
+  const p = await example();
+  expect(importance('Wymagania:\n- TypeScript\n- Java nie jest wymagana\n- Bez znajomości Kotlin\n- Python będzie atutem\nMile widziane:\n- Rust', p, polish.job))
+    .toEqual({ typescript: 'required', python: 'preferred', rust: 'preferred' });
 });
 
 it('reads Russian cues and gives Cyrillic skills distinct requirement IDs', async () => {

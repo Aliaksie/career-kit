@@ -46,6 +46,16 @@ it('renders the German example pack for CV and GitHub', async () => {
   expect(cv.html + cv.markdown + github.markdown).not.toMatch(/present|Technical skills|Former maintainer|Professional|Selected|Education|Focus/);
 });
 
+it('renders the Polish example pack for CV and GitHub', async () => {
+  const p = await example();
+  const templates = loadTemplates('examples/templates-pl');
+  const cv = compose(disclose(p, 'cv'), false, undefined, templates);
+  for (const text of ['<html lang="pl">', 'Doświadczenie zawodowe', '01.2022 – obecnie', '03.2019 – 12.2021', 'Umiejętności techniczne', 'Dawniej maintainer: Release tooling.']) expect(cv.html).toContain(text);
+  const github = compose(disclose(p, 'github'), true, undefined, templates);
+  expect(github.markdown).toContain('## Specjalizacja');
+  expect(cv.html + cv.markdown + github.markdown).not.toMatch(/present|Technical skills|Former maintainer|Professional|Selected|Education|Focus/);
+});
+
 it('tailors with a German pack', async () => {
   const output = await mkdtemp(join(tmpdir(), 'career-locale-'));
   try {

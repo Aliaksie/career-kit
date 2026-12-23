@@ -36,25 +36,25 @@ It can also extend the English word lists used by `--polish` and keyword job ext
 
 Omitted keys, or no file at all, keep the defaults. Unknown keys and invalid values fail before output publication. Profile dates remain `YYYY-MM`; provenance claims contain the text as rendered. Month names are not supported.
 
-The package ships a German pack in [examples/templates-de](../examples/templates-de/locale.json). Copy it into your repository, or use it directly:
+The package ships [German](../examples/templates-de/locale.json) and [Polish](../examples/templates-pl/locale.json) packs in `examples/templates-de` and `examples/templates-pl`. Copy one into your repository, or use it directly:
 
 ```sh
 career build --profile profile/profile.yaml --templates node_modules/career-kit/examples/templates-de --output generated/de
 ```
 
-To add a language, copy a pack, translate its headings and write a `locale.json`; no engine change is needed. For example, for Russian:
+To add a language, copy a pack, translate its headings and write a `locale.json`; no engine change is needed. For example, a short Polish file:
 
 ```json
 {
   "dateFormat": "MM.YYYY",
-  "present": "настоящее время",
-  "technicalSkills": "Технические навыки",
-  "formerMaintainer": "Бывший мейнтейнер",
-  "protectedWords": ["не", "без", "около", "примерно", "команда", "командой"],
+  "present": "obecnie",
+  "technicalSkills": "Umiejętności techniczne",
+  "formerMaintainer": "Dawniej maintainer",
+  "protectedWords": ["nie", "bez", "około", "zespół", "zespołem"],
   "job": {
-    "required": ["требования", "обязательно"],
-    "preferred": ["желательно", "будет плюсом"],
-    "negation": ["без", "не требуется", "не требуются"]
+    "required": ["wymagania", "wymagane"],
+    "preferred": ["mile widziane", "będzie atutem"],
+    "negation": ["bez", "nie jest wymagana", "nie są wymagane"]
   }
 }
 ```
