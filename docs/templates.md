@@ -15,9 +15,25 @@ A pack contains `cv.html.njk`, `cv.md.njk`, and `github.md.njk`; all three are r
 
 Templates are trusted local Nunjucks source, not a sandbox for third-party code. Includes/imports have no loader. Keep styles inline and use system fonts. PDF disables JavaScript and blocks network and local-file requests. Review consumer templates before opening generated HTML. The engine never loads private evidence or contact sidecars.
 
-## Language
+## Languages
 
-Static headings and `<html lang>` belong to the templates. The engine itself writes four strings, which a pack can override with an optional `locale.json` next to its templates:
+Any language can be supported by a template pack, without an engine change. English is the default: with no pack, or a pack without `locale.json`, nothing changes. A pack covers:
+
+- **Headings, layout and `<html lang>`:** translate the three templates.
+- **Dates and fixed labels:** set them in an optional `locale.json` next to the templates.
+- **`--polish` and keyword job matching:** add the language's own words to the same file.
+
+To add a language, copy a pack, translate its headings, write a `locale.json` and pass the folder with `--templates`. The package includes [German](../examples/templates-de/locale.json) and [Polish](../examples/templates-pl/locale.json) packs as starting points:
+
+```sh
+career build --profile profile/profile.yaml --templates node_modules/career-kit/examples/templates-de --output generated/de
+```
+
+The engine does not translate profile content; write the profile in the language of the pack.
+
+### `locale.json`
+
+Every key is optional. These replace the text the engine writes itself:
 
 | Key | Default | Use |
 | --- | --- | --- |
@@ -26,7 +42,7 @@ Static headings and `<html lang>` belong to the templates. The engine itself wri
 | `technicalSkills` | `Technical skills` | Label for skills without a `group` |
 | `formerMaintainer` | `Former maintainer` | Prefix for former maintainer work; the engine adds the colon |
 
-It can also extend the English word lists used by `--polish` and keyword job extraction. Each list is empty by default and holds up to 200 words or phrases. Lists only add to the built-in English rules; they cannot disable them.
+These extend the English word lists used by `--polish` and keyword job extraction. Each list is empty by default and holds up to 200 words or phrases. Lists only add to the built-in English rules; they cannot disable them.
 
 | Key | Use |
 | --- | --- |
@@ -36,13 +52,7 @@ It can also extend the English word lists used by `--polish` and keyword job ext
 
 Omitted keys, or no file at all, keep the defaults. Unknown keys and invalid values fail before output publication. Profile dates remain `YYYY-MM`; provenance claims contain the text as rendered. Month names are not supported.
 
-The package ships [German](../examples/templates-de/locale.json) and [Polish](../examples/templates-pl/locale.json) packs in `examples/templates-de` and `examples/templates-pl`. Copy one into your repository, or use it directly:
-
-```sh
-career build --profile profile/profile.yaml --templates node_modules/career-kit/examples/templates-de --output generated/de
-```
-
-To add a language, copy a pack, translate its headings and write a `locale.json`; no engine change is needed. For example, a short Polish file:
+For example, a short Polish file:
 
 ```json
 {
@@ -59,7 +69,7 @@ To add a language, copy a pack, translate its headings and write a `locale.json`
 }
 ```
 
-Matching ignores case but not word forms, so list each inflected form. Protected words need a language that separates words with spaces. Review rewrites and `matching.json` in every language; a structured JSON job avoids keyword extraction. The engine does not translate profile content; write the profile in the language of the pack.
+Matching ignores case but not word forms, so list each inflected form. Protected words need a language that separates words with spaces. Review rewrites and `matching.json` in every language; a structured JSON job avoids keyword extraction.
 
 ## View contract, version 1
 

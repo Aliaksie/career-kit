@@ -91,7 +91,10 @@ try {
   await checkLinks(join(installed, 'docs'));
   // README links are checked without scanning installed dependencies.
   const readme = await readFile(join(installed, 'README.md'), 'utf8');
-  for (const match of readme.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) if (!/^https?:/.test(match[1])) await stat(resolve(installed, match[1]));
+  for (const match of readme.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+    const link = match[1].split('#')[0];
+    if (link && !/^https?:/.test(link)) await stat(resolve(installed, link));
+  }
   career('init'); career('validate');
   for (const version of [1, 2]) {
     const profile = join(installed, 'examples', 'software-engineer', version === 1 ? 'profile.yaml' : 'profile-v2.yaml');

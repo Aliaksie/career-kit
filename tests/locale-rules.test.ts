@@ -7,6 +7,7 @@ import { editCV } from '../src/application/edit-cv.js';
 import { extractJob } from '../src/application/matching/job.js';
 import { loadProfile } from '../src/application/profile.js';
 import { tailor } from '../src/application/tailor.js';
+import { loadPrompt } from '../src/llm/prompts.js';
 import type { LanguageModel } from '../src/llm/provider.js';
 import { loadTemplates } from '../src/renderers/templates.js';
 import type { Profile } from '../src/schema/profile.js';
@@ -40,6 +41,10 @@ it.each([
   p.achievements[0].statement.outcome = source;
   await expect(editCV(p, rewriting(p, rewrite), undefined, words)).rejects.toThrow('protected evidence');
   await expect(editCV(p, rewriting(p, source), undefined, words)).resolves.toBeDefined();
+});
+
+it.each(['polish-cv', 'tailor-cv'] as const)('asks the model to keep the source language in %s', async name => {
+  expect((await loadPrompt(name)).system).toContain('in the language of its source clause; never translate');
 });
 
 it('keeps English safeguards and matches whole words only', async () => {
