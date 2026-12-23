@@ -4,7 +4,7 @@ Build and tailor use the same disclosed, selected content model. CV and GitHub h
 
 ## Consumer-owned templates
 
-Copy the package's `templates/` directory into your consumer repository, for example `presentation/`. Edit the three files and pass the explicit directory from the caller's working directory:
+Copy the package's `templates/` directory into your consumer repository, for example `presentation/`. Edit the files and pass the explicit directory from the caller's working directory:
 
 ```sh
 career build --profile profile/profile.yaml --templates presentation --output generated/generic
@@ -14,6 +14,30 @@ career tailor --profile profile/profile.yaml --job jobs/example.json --templates
 A pack contains `cv.html.njk`, `cv.md.njk`, and `github.md.njk`; all three are required, including for tailoring. Without `--templates`, the engine uses its bundled pack. Missing files and template errors fail before output publication. Templates ship in the installed package; no sibling source checkout is needed. An existing consumer must upgrade its engine pin before using these options or new profile fields.
 
 Templates are trusted local Nunjucks source, not a sandbox for third-party code. Includes/imports have no loader. Keep styles inline and use system fonts. PDF disables JavaScript and blocks network and local-file requests. Review consumer templates before opening generated HTML. The engine never loads private evidence or contact sidecars.
+
+## Language
+
+Static headings and `<html lang>` belong to the templates. The engine itself writes four strings, which a pack can override with an optional `locale.json` next to its templates:
+
+| Key | Default | Use |
+| --- | --- | --- |
+| `dateFormat` | `YYYY-MM` | Experience dates: `YYYY` and `MM` in either order, separated by one to three spaces, dots, slashes or hyphens |
+| `present` | `present` | End of a current experience |
+| `technicalSkills` | `Technical skills` | Label for skills without a `group` |
+| `formerMaintainer` | `Former maintainer` | Prefix for former maintainer work; the engine adds the colon |
+
+Omitted keys, or no file at all, keep the defaults. Unknown keys and invalid values fail before output publication. Profile dates remain `YYYY-MM`; provenance claims contain the text as rendered. Month names are not supported.
+
+The package ships a German pack in [examples/templates-de](../examples/templates-de/locale.json). Copy it into your repository, or use it directly:
+
+```sh
+career build --profile profile/profile.yaml --templates node_modules/career-kit/examples/templates-de --output generated/de
+```
+
+The engine does not translate profile content; write the profile in the language of the pack. Two features still assume English:
+
+- `--polish` guardrails recognize only English qualifiers and attribution. Words such as `nicht` or `ca.` are not protected, so review rewrites of other languages with particular care or omit `--polish`.
+- Keyword job extraction reads only English cues. For example, `nicht erforderlich` can be treated as required. Use a structured JSON job instead.
 
 ## View contract, version 1
 
@@ -50,7 +74,7 @@ Each artifact's provenance lists only tokens emitted in that format. Reordering,
 
 ## Content budgets and grouping
 
-Skills accept an optional `group` label. Ungrouped skills appear as “Technical skills.” Skills referenced by selected achievements come first, with source order breaking ties. Disclosure happens before any presentation choices.
+Skills accept an optional `group` label. Ungrouped skills appear as “Technical skills” unless the pack's `locale.json` overrides the label. Skills referenced by selected achievements come first, with source order breaking ties. Disclosure happens before any presentation choices.
 
 Both profile versions accept optional `presentation.cv` and `presentation.github`:
 

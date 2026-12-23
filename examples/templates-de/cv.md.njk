@@ -1,0 +1,46 @@
+# {{ view.person.name }}
+
+{{ view.person.headline }}
+{% if view.person.contacts.length %}
+{{ view.person.contacts | join(' · ') }}
+{% endif %}{% if view.person.summary %}
+{{ view.person.summary }}
+{% endif %}{% if view.skills.length %}
+## Kernkompetenzen
+{% for group in view.skills %}
+**{{ group.label }}:** {{ group.items | join(', ') }}
+{% endfor %}{% endif %}{% if view.experiences.length %}
+## Berufserfahrung
+{% for role in view.experiences %}
+### {{ role.organization }} | {{ role.dates }}
+
+{{ role.title }}
+{% for project in role.projects %}
+#### {{ project.name }}
+
+{{ project.description }}
+{% for bullet in project.bullets %}
+- {{ bullet }}
+{% endfor %}{% endfor %}{% if role.earlier.length %}
+Weitere Projekte: {% for project in role.earlier %}{{ project.name }}{% if not loop.last %}; {% endif %}{% endfor %}.
+{% endif %}{% endfor %}{% endif %}{% if view.projects.length %}
+## Ausgewählte Projekte
+{% for project in view.projects %}
+### {{ project.name }}
+
+{{ project.description }}
+{% for bullet in project.bullets %}
+- {{ bullet }}
+{% endfor %}{% endfor %}{% endif %}{% if view.openSource.length %}
+## Ausgewählte Open-Source-Projekte
+{% for project in view.openSource %}
+- **{{ project.name }}**{% if project.summary %} — {{ project.summary }}{% elif project.description %} — {{ project.description }}{% endif %}
+{% endfor %}{% endif %}{% if view.education.length %}
+## Ausbildung
+{% for item in view.education %}
+{{ item }}
+{% endfor %}{% endif %}{% if view.certifications.length %}
+## Ausgewählte Zertifizierungen
+{% for item in view.certifications %}
+- {{ item }}
+{% endfor %}{% endif %}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Let template packs localize engine-written text through an optional `locale.json`: date format, “present”, the ungrouped skills label and the former-maintainer prefix. Packs without it render unchanged. Add a German example pack; see [language](docs/templates.md#language).
 - Add general CV and job-aware wording edits through separate structured Markdown prompts, with parsed generation settings.
 - Validate model input budgets and output IDs, quantities, protected qualifiers/attribution and known technical terms; retain deterministic fallback and mark accepted rewrites for review.
 - Record general CV editing provenance while keeping GitHub generation deterministic.
