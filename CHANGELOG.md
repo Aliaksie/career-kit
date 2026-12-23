@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Support any language through template packs, without an engine change. An optional `locale.json` sets the date format and fixed labels, and extends the English word lists behind `--polish` guardrails and keyword job extraction. English stays the default, and packs without the file render unchanged. `--polish` prompts now ask the model to keep the source language. German and Polish packs are included as starting points; see [languages](docs/templates.md#languages).
+- Support any language through template packs, without an engine change. A pack needs only a `locale.yaml`, which holds all headings, fixed labels and the date format, and extends the English word lists behind `--polish` guardrails and keyword job extraction. English stays the default, and existing packs render unchanged. Pack templates are now optional; missing ones use the bundled layout with a notice. `--polish` prompts now ask the model to keep the source language. German and Polish packs are included as starting points; see [languages](docs/templates.md#languages).
 - Add general CV and job-aware wording edits through separate structured Markdown prompts, with parsed generation settings.
 - Validate model input budgets and output IDs, quantities, protected qualifiers/attribution and known technical terms; retain deterministic fallback and mark accepted rewrites for review.
 - Record general CV editing provenance while keeping GitHub generation deterministic.

@@ -77,13 +77,20 @@ export function compose(p: Profile, github = false, orders: ReadonlyMap<string, 
       summary: project.relationship !== 'own' && contributions.length ? token(contributions.map(c => c.status === 'former' ? `${locale.formerMaintainer}: ${c.description}` : c.description).join(' '), [...contributions.map(c => `contribution:${c.id}`), source]) : undefined });
   }
   if (p.version === 1) for (const c of p.openSourceContributions) openSource.push({ name: token(c.description, [`contribution:${c.id}`, `project:${c.project}`]) });
-  const view = { version: 1, person, skills, experiences, projects: independent, openSource,
+  // Labels are placeholders too, so each format applies its own escaping. They are not claims.
+  const text: Record<string, string> = { ...locale.headings, otherAssignments: locale.otherAssignments };
+  const labels = Object.fromEntries(Object.keys(text).map(key => [key, `CAREER_LABEL_${key}_END`]));
+  const view = { version: 1, language: locale.language, labels, person, skills, experiences, projects: independent, openSource,
     education: github ? [] : p.education.map(e => token(`${e.qualification} — ${e.institution}`, [`education:${e.id}`])),
     certifications: (options.certificationIds ? options.certificationIds.flatMap(id => p.certifications.filter(c => c.id === id)) : p.certifications).slice(0, options.maxCertifications).map(c => token(`${c.name} — ${c.issuer}`, [`certification:${c.id}`])) };
   const env = new nunjucks.Environment([], { autoescape: true, throwOnUndefined: true });
   const render = (template: string, format: 'html' | 'markdown') => {
     const emitted = new Map<number, Claim>();
-    const output = env.renderString(template, { view }).replace(/CAREER_TOKEN_(\d+)_END/g, (_, id: string) => {
+    const output = env.renderString(template, { view }).replace(/CAREER_(?:TOKEN_(\d+)|LABEL_([A-Za-z]+))_END/g, (_, id: string | undefined, label: string | undefined) => {
+      if (label !== undefined) {
+        if (!Object.hasOwn(text, label)) throw new Error('Template emitted an unknown label');
+        return format === 'html' ? htmlText(text[label]) : markdownText(text[label]);
+      }
       const entry = entries[Number(id)];
       if (!entry) throw new Error('Template emitted an unknown content token');
       emitted.set(Number(id), entry.claim);

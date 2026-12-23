@@ -35,7 +35,7 @@ try {
   const [packed] = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', temp], root));
   const paths = packed.files.map(file => file.path);
   for (const path of paths) assert.match(path, /^(?:dist\/src\/|src\/schema\/|docs\/|examples\/|templates\/|prompts\/|README\.md$|CHANGELOG\.md$|LICENSE$|package\.json$)/);
-  for (const required of ['dist/src/cli/index.js', 'examples/software-engineer/profile-v2.yaml', 'docs/schema.md', 'docs/privacy.md', 'src/schema/manifest.ts', 'prompts/clause-order.md', 'prompts/polish-cv.md', 'prompts/tailor-cv.md', 'templates/cv.html.njk', 'templates/cv.md.njk', 'templates/github.md.njk', 'examples/templates-de/locale.json', 'examples/templates-de/cv.html.njk', 'examples/templates-de/cv.md.njk', 'examples/templates-de/github.md.njk', 'examples/templates-pl/locale.json', 'examples/templates-pl/cv.html.njk', 'examples/templates-pl/cv.md.njk', 'examples/templates-pl/github.md.njk']) assert(paths.includes(required));
+  for (const required of ['dist/src/cli/index.js', 'examples/software-engineer/profile-v2.yaml', 'docs/schema.md', 'docs/privacy.md', 'src/schema/manifest.ts', 'prompts/clause-order.md', 'prompts/polish-cv.md', 'prompts/tailor-cv.md', 'templates/cv.html.njk', 'templates/cv.md.njk', 'templates/github.md.njk', 'examples/templates-de/locale.yaml', 'examples/templates-pl/locale.yaml']) assert(paths.includes(required));
   const consumer = join(temp, 'consumer');
   await writeFile(join(temp, 'package.json'), '{"private":true}');
   const installed = join(consumer, 'node_modules', 'career-kit');
@@ -109,6 +109,10 @@ try {
       career('verify', output); career('explain', `${output}/cv.html`);
     }
   }
+  // A language pack needs no templates of its own.
+  career('build', '--templates', join(installed, 'examples/templates-pl'), '--output', 'polish', '--no-pdf');
+  career('verify', 'polish');
+  assert((await readFile(join(consumer, 'polish/cv.md'), 'utf8')).includes('Doświadczenie zawodowe'));
   const custom = join(consumer, 'presentation');
   await cp(join(installed, 'templates'), custom, { recursive: true });
   await writeFile(join(custom, 'cv.md.njk'), '# Consumer CV\n{{ view.person.name }}\n');

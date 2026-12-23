@@ -4,43 +4,66 @@ Build and tailor use the same disclosed, selected content model. CV and GitHub h
 
 ## Consumer-owned templates
 
-Copy the package's `templates/` directory into your consumer repository, for example `presentation/`. Edit the files and pass the explicit directory from the caller's working directory:
+For another language, you only need a [`locale.yaml`](#languages). To change the layout, copy the package's `templates/` directory into your consumer repository, for example `presentation/`. Edit the files and pass the explicit directory from the caller's working directory:
 
 ```sh
 career build --profile profile/profile.yaml --templates presentation --output generated/generic
 career tailor --profile profile/profile.yaml --job jobs/example.json --templates presentation --output generated/job
 ```
 
-A pack contains `cv.html.njk`, `cv.md.njk`, and `github.md.njk`; all three are required, including for tailoring. Without `--templates`, the engine uses its bundled pack. Missing files and template errors fail before output publication. Templates ship in the installed package; no sibling source checkout is needed. An existing consumer must upgrade its engine pin before using these options or new profile fields.
+A pack can contain `cv.html.njk`, `cv.md.njk`, `github.md.njk` and `locale.yaml`. All are optional, but at least one is required. A missing template uses the bundled layout and prints a notice, so check for it if a custom layout does not appear. Without `--templates`, the engine uses its bundled pack. Packs without any of these files and template errors fail before output publication. Templates ship in the installed package; no sibling source checkout is needed. An existing consumer must upgrade its engine pin before using these options or new profile fields.
 
 Templates are trusted local Nunjucks source, not a sandbox for third-party code. Includes/imports have no loader. Keep styles inline and use system fonts. PDF disables JavaScript and blocks network and local-file requests. Review consumer templates before opening generated HTML. The engine never loads private evidence or contact sidecars.
 
 ## Languages
 
-Any language can be supported by a template pack, without an engine change. English is the default: with no pack, or a pack without `locale.json`, nothing changes. A pack covers:
+Any language can be supported by a template pack, without an engine change. English is the default and needs no pack.
 
-- **Headings, layout and `<html lang>`:** translate the three templates.
-- **Dates and fixed labels:** set them in an optional `locale.json` next to the templates.
-- **`--polish` and keyword job matching:** add the language's own words to the same file.
-
-To add a language, copy a pack, translate its headings, write a `locale.json` and pass the folder with `--templates`. The package includes [German](../examples/templates-de/locale.json) and [Polish](../examples/templates-pl/locale.json) packs as starting points:
+A new language needs one file, `locale.yaml`. The layout comes from the bundled templates, so layout improvements reach every language. To add a language, copy a [German](../examples/templates-de/locale.yaml) or [Polish](../examples/templates-pl/locale.yaml) pack, translate the values and pass its folder:
 
 ```sh
-career build --profile profile/profile.yaml --templates node_modules/career-kit/examples/templates-de --output generated/de
+career build --profile profile/profile.yaml --templates my-language-pack --output generated/my-language
 ```
 
 The engine does not translate profile content; write the profile in the language of the pack.
 
-### `locale.json`
+### `locale.yaml`
 
-Every key is optional. These replace the text the engine writes itself:
+Every key is optional and falls back to English. A short Polish example:
+
+```yaml
+language: pl
+dateFormat: MM.YYYY
+present: obecnie
+headings:
+  experience: Doświadczenie zawodowe
+  education: Wykształcenie
+protectedWords: [nie, bez, około, zespół, zespołem]
+job:
+  required: [wymagania, wymagane]
+  preferred: [mile widziane, będzie atutem]
+  negation: [bez, nie jest wymagana, nie są wymagane]
+```
+
+These keys set the displayed text:
 
 | Key | Default | Use |
 | --- | --- | --- |
+| `language` | `en` | `<html lang>` |
 | `dateFormat` | `YYYY-MM` | Experience dates: `YYYY` and `MM` in either order, separated by one to three spaces, dots, slashes or hyphens |
 | `present` | `present` | End of a current experience |
 | `technicalSkills` | `Technical skills` | Label for skills without a `group` |
 | `formerMaintainer` | `Former maintainer` | Prefix for former maintainer work; the engine adds the colon |
+| `otherAssignments` | `Other assignments` | Label for compact assignments |
+| `headings.expertise` | `Core expertise` | CV |
+| `headings.experience` | `Professional experience` | CV |
+| `headings.projects` | `Selected projects` | CV |
+| `headings.openSource` | `Selected open source` | CV |
+| `headings.education` | `Education` | CV |
+| `headings.certifications` | `Selected certifications` | CV |
+| `headings.focus` | `Focus` | GitHub README |
+| `headings.publicWork` | `Public projects and contributions` | GitHub README |
+| `headings.selectedWork` | `Selected work` | GitHub README |
 
 These extend the English word lists used by `--polish` and keyword job extraction. Each list is empty by default and holds up to 200 words or phrases. Lists only add to the built-in English rules; they cannot disable them.
 
@@ -50,34 +73,19 @@ These extend the English word lists used by `--polish` and keyword job extractio
 | `job.required`, `job.preferred` | Section headings, and words marking importance within a line |
 | `job.negation` | Phrases marking a term as not required. They apply up to two words before a term; phrases of two or more words also apply after it |
 
-Omitted keys, or no file at all, keep the defaults. Unknown keys and invalid values fail before output publication. Profile dates remain `YYYY-MM`; provenance claims contain the text as rendered. Month names are not supported.
-
-For example, a short Polish file:
-
-```json
-{
-  "dateFormat": "MM.YYYY",
-  "present": "obecnie",
-  "technicalSkills": "Umiejętności techniczne",
-  "formerMaintainer": "Dawniej maintainer",
-  "protectedWords": ["nie", "bez", "około", "zespół", "zespołem"],
-  "job": {
-    "required": ["wymagania", "wymagane"],
-    "preferred": ["mile widziane", "będzie atutem"],
-    "negation": ["bez", "nie jest wymagana", "nie są wymagane"]
-  }
-}
-```
+Unknown keys and invalid values fail before output publication. Profile dates remain `YYYY-MM`; provenance claims contain the text as rendered, and headings are not claims. Month names are not supported.
 
 Matching ignores case but not word forms, so list each inflected form. Protected words need a language that separates words with spaces. Review rewrites and `matching.json` in every language; a structured JSON job avoids keyword extraction.
 
 ## View contract, version 1
 
-Nunjucks receives `view` with these fields. Text-bearing fields are opaque content tokens, not raw profile objects. Emit them unchanged; do not slice, replace, escape, or case-convert tokens. The engine substitutes escaped Markdown or HTML only after layout rendering. Links are encoded by the engine. LinkedIn and GitHub URL contacts use short service labels while preserving their destinations; other contacts display their values. Do not put tokens in HTML attributes, script/style blocks, or Markdown destinations; use them in text positions. Static headings, CSS and layout markup belong in the template.
+Nunjucks receives `view` with these fields. Text-bearing fields are opaque content tokens, not raw profile objects. Emit them unchanged; do not slice, replace, escape, or case-convert tokens. The engine substitutes escaped Markdown or HTML only after layout rendering. Links are encoded by the engine. LinkedIn and GitHub URL contacts use short service labels while preserving their destinations; other contacts display their values. Do not put tokens in HTML attributes, script/style blocks, or Markdown destinations; use them in text positions. CSS and layout markup belong in the template. Headings can use `view.labels` to follow the pack's language, or be written directly in a custom template.
 
 | Field | Shape |
 | --- | --- |
 | `version` | `1` |
+| `language` | Language tag, for `<html lang>` |
+| `labels` | Text from `locale.yaml`: `otherAssignments` and every `headings` key, such as `labels.experience` |
 | `person` | `name`, `headline`, optional `summary`, `contacts[]` |
 | `skills[]` | `label`, `items[]` |
 | `experiences[]` | `organization`, `title`, `dates`, `projects[]`, `earlier[]` |
@@ -106,7 +114,7 @@ Each artifact's provenance lists only tokens emitted in that format. Reordering,
 
 ## Content budgets and grouping
 
-Skills accept an optional `group` label. Ungrouped skills appear as “Technical skills” unless the pack's `locale.json` overrides the label. Skills referenced by selected achievements come first, with source order breaking ties. Disclosure happens before any presentation choices.
+Skills accept an optional `group` label. Ungrouped skills appear as “Technical skills” unless the pack's `locale.yaml` overrides the label. Skills referenced by selected achievements come first, with source order breaking ties. Disclosure happens before any presentation choices.
 
 Both profile versions accept optional `presentation.cv` and `presentation.github`:
 

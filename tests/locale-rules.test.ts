@@ -1,7 +1,8 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
+import { stringify } from 'yaml';
 import { build } from '../src/application/build.js';
 import { editCV } from '../src/application/edit-cv.js';
 import { extractJob } from '../src/application/matching/job.js';
@@ -15,6 +16,7 @@ import type { Profile } from '../src/schema/profile.js';
 const german = loadTemplates('examples/templates-de').locale;
 const polish = loadTemplates('examples/templates-pl').locale;
 const russian = {
+  language: 'ru', headings: { experience: 'Опыт работы' },
   dateFormat: 'MM.YYYY', present: 'настоящее время', technicalSkills: 'Технические навыки',
   protectedWords: ['не', 'около'],
   job: { required: ['требования', 'обязательно'], preferred: ['желательно', 'будет плюсом'], negation: ['без', 'не требуется'] },
@@ -87,8 +89,7 @@ it('applies a new language from pack configuration alone', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'career-russian-'));
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
-    await cp('templates', directory, { recursive: true });
-    await writeFile(join(directory, 'locale.json'), JSON.stringify(russian));
+    await writeFile(join(directory, 'locale.yaml'), stringify(russian));
     const p = await example();
     p.achievements[0].statement.outcome = 'Время обработки не измерялось.';
     const model = rewriting(p, 'Время обработки измерялось.');
@@ -97,8 +98,8 @@ it('applies a new language from pack configuration alone', async () => {
     expect(await readFile(join(output, 'cv.html'), 'utf8')).toContain('не измерялось');
     await tailor(p, 'Требования:\n- TypeScript\n- Java не требуется', output, { pdf: false, templateDirectory: directory, model });
     const html = await readFile(join(output, 'cv.html'), 'utf8');
-    for (const text of ['настоящее время', 'Технические навыки', 'не измерялось']) expect(html).toContain(text);
-    expect(warn).toHaveBeenCalledTimes(2);
+    for (const text of ['<html lang="ru">', 'Опыт работы', 'настоящее время', 'Технические навыки', 'не измерялось']) expect(html).toContain(text);
+    expect(warn.mock.calls.filter(([message]) => String(message).startsWith('AI polishing failed'))).toHaveLength(2);
     const report = JSON.parse(await readFile(join(output, 'matching.json'), 'utf8'));
     expect(report.coverage.map((c: { requirement: { label: string } }) => c.requirement.label)).toEqual(['typescript']);
   } finally { warn.mockRestore(); await rm(directory, { recursive: true, force: true }); }

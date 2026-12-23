@@ -31,9 +31,9 @@ Career Kit supports i18n through template packs. English is the default and need
 career build --profile profile.yaml --templates my-language-pack
 ```
 
-A pack is a folder you own. Its templates set every heading and the layout; its optional `locale.json` sets the date format and fixed labels, and adds the words that `--polish` and job matching need in that language. You can add or override any language this way, with no code change.
+A pack is a folder you own, and a new language needs just one file in it: `locale.yaml`. It holds every heading and fixed label, the date format, and the words that `--polish` and job matching need in that language. Add your own templates only if you want a different layout.
 
-[German](examples/templates-de/locale.json) and [Polish](examples/templates-pl/locale.json) packs are included as starting points, not as a fixed list. See [languages](docs/templates.md#languages) to create your own.
+[German](examples/templates-de/locale.yaml) and [Polish](examples/templates-pl/locale.yaml) packs are included as starting points, not as a fixed list. See [languages](docs/templates.md#languages) to create your own.
 
 ## Commands and output
 
